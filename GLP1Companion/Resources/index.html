@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<title>GLP-1 Companion App</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script>
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "primary": "#fc4503",
+          "background-light": "#f8f6f5",
+          "background-dark": "#23140f",
+          "mint-soft": "#e0f2f1",
+          "teal-soft": "#b2dfdb",
+        },
+        fontFamily: {
+          "display": ["Inter", "sans-serif"]
+        },
+        borderRadius: {
+          "DEFAULT": "0.5rem",
+          "lg": "1rem",
+          "xl": "1.5rem",
+          "full": "9999px"
+        },
+      },
+    },
+  }
+</script>
+<style>
+  body {
+    font-family: 'Inter', sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  .hide-scrollbar::-webkit-scrollbar { display: none; }
+  .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
+  .active-icon {
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
+  .fill-icon {
+    font-variation-settings: 'FILL' 1;
+  }
+  .progress-ring__circle {
+    transition: stroke-dashoffset 0.35s;
+    transform: rotate(-90deg);
+    transform-origin: 50% 50%;
+  }
+  .screen { display: none; }
+  .screen.active { display: flex; flex-direction: column; }
+  
+  /* Toast animation */
+  @keyframes toastIn {
+    from { transform: translateY(100px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes toastOut {
+    from { transform: translateY(0); opacity: 1; }
+    to { transform: translateY(100px); opacity: 0; }
+  }
+  .toast {
+    animation: toastIn 0.3s ease-out forwards;
+  }
+  .toast.hiding {
+    animation: toastOut 0.3s ease-in forwards;
+  }
+  
+  /* Modal animation */
+  @keyframes modalIn {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  @keyframes modalOut {
+    from { transform: translateY(0); }
+    to { transform: translateY(100%); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes fadeOut {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+  .modal-backdrop {
+    animation: fadeIn 0.2s ease-out forwards;
+  }
+  .modal-backdrop.hiding {
+    animation: fadeOut 0.2s ease-in forwards;
+  }
+  .modal-sheet {
+    animation: modalIn 0.3s ease-out forwards;
+  }
+  .modal-sheet.hiding {
+    animation: modalOut 0.3s ease-in forwards;
+  }
+
+  /* Tap feedback */
+  .tappable {
+    cursor: pointer;
+    transition: transform 0.1s ease, opacity 0.1s ease;
+  }
+  .tappable:active {
+    transform: scale(0.97);
+    opacity: 0.8;
+  }
+
+  /* Date selector active state */
+  .date-item.selected {
+    background: #fc4503;
+    color: white;
+    box-shadow: 0 8px 24px rgba(252, 69, 3, 0.3);
+    min-width: 64px;
+    height: 96px;
+    margin-top: -8px;
+  }
+  .date-item.selected .day-label {
+    font-weight: 900;
+  }
+  .date-item.selected .day-number {
+    font-size: 1.5rem;
+    font-weight: 900;
+  }
+
+  /* Smooth screen transitions */
+  .screen {
+    min-height: 100vh;
+  }
+</style>
+</head>
+<body class="bg-background-light font-display text-[#181210] antialiased">
+
+<!-- App Container -->
+<div id="app" class="relative w-full max-w-md mx-auto bg-white shadow-2xl min-h-screen overflow-x-hidden">
+
+<!-- ==================== HOME SCREEN ==================== -->
+<div id="screen-home" class="screen active">
+  <!-- Top Section (Gradient Hero Area) -->
+  <div class="relative w-full bg-gradient-to-br from-teal-soft via-mint-soft to-white p-4 pb-8 rounded-b-[2rem]">
+    <!-- Header Icons -->
+    <div class="flex items-center justify-between mb-6">
+      <div class="flex items-center gap-2">
+        <div class="bg-primary/10 p-2 rounded-full">
+          <span class="material-symbols-outlined text-primary text-2xl fill-icon">water_drop</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-4">
+        <button class="tappable text-[#181210]" onclick="showToast('Calendar coming soon')">
+          <span class="material-symbols-outlined">calendar_today</span>
+        </button>
+        <button class="tappable text-[#181210]" onclick="showToast('No new notifications')">
+          <span class="material-symbols-outlined">notifications</span>
+        </button>
+      </div>
+    </div>
+    <!-- Date Scroller -->
+    <div class="flex gap-3 overflow-x-auto hide-scrollbar mb-8" id="date-scroller">
+      <div class="date-item flex flex-col items-center justify-center min-w-[56px] h-20 rounded-2xl bg-white/40 border border-white/20 tappable" onclick="selectDate(this, 'Mon', 12)">
+        <p class="day-label text-[10px] uppercase font-bold opacity-60">Mon</p>
+        <p class="day-number text-lg font-bold">12</p>
+      </div>
+      <div class="date-item flex flex-col items-center justify-center min-w-[56px] h-20 rounded-2xl bg-white/40 border border-white/20 tappable" onclick="selectDate(this, 'Tue', 13)">
+        <p class="day-label text-[10px] uppercase font-bold opacity-60">Tue</p>
+        <p class="day-number text-lg font-bold">13</p>
+      </div>
+      <div class="date-item flex flex-col items-center justify-center min-w-[56px] h-20 rounded-2xl bg-white/40 border border-white/20 tappable" onclick="selectDate(this, 'Wed', 14)">
+        <p class="day-label text-[10px] uppercase font-bold opacity-60">Wed</p>
+        <p class="day-number text-lg font-bold">14</p>
+      </div>
+      <div class="date-item flex flex-col items-center justify-center min-w-[56px] h-20 rounded-2xl bg-white/40 border border-white/20 tappable" onclick="selectDate(this, 'Thu', 15)">
+        <p class="day-label text-[10px] uppercase font-bold opacity-60">Thu</p>
+        <p class="day-number text-lg font-bold">15</p>
+      </div>
+      <div class="date-item flex flex-col items-center justify-center min-w-[56px] h-20 rounded-2xl bg-white/40 border border-white/20 tappable" onclick="selectDate(this, 'Fri', 16)">
+        <p class="day-label text-[10px] uppercase font-bold opacity-60">Fri</p>
+        <p class="day-number text-lg font-bold">16</p>
+      </div>
+      <!-- Active Day (Today) -->
+      <div class="date-item selected flex flex-col items-center justify-center rounded-2xl tappable" onclick="selectDate(this, 'Today', 17)">
+        <p class="day-label text-[10px] uppercase font-black">Today</p>
+        <p class="day-number text-2xl font-black">17</p>
+        <div class="w-1.5 h-1.5 bg-white rounded-full mt-1"></div>
+      </div>
+    </div>
+    <!-- Hero Message -->
+    <div class="px-2">
+      <h1 class="text-4xl font-black leading-tight tracking-tight text-[#181210] mb-2">Injection Day</h1>
+      <p class="text-[#181210]/70 text-base leading-relaxed mb-6">Your appetite suppression will peak in 24-48 hours.</p>
+      <button onclick="showInjectionModal()" class="tappable flex w-full items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white font-bold py-4 px-6 rounded-xl transition-all shadow-lg shadow-primary/20">
+        <span class="material-symbols-outlined text-xl">edit_note</span>
+        Log injection
+      </button>
+    </div>
+  </div>
+
+  <!-- Section 2: Daily Plan -->
+  <div class="px-4 py-8">
+    <h2 class="text-xl font-bold mb-5 flex items-center justify-between">
+      My Daily Plan • Today
+      <span class="text-sm font-medium text-primary tappable" onclick="showToast('Full plan view coming soon')">View all</span>
+    </h2>
+    <div class="grid grid-cols-1 gap-4">
+      <!-- Medication Card -->
+      <div class="tappable flex items-center justify-between p-4 bg-background-light rounded-xl border border-primary/10" onclick="showDoseDetail()">
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+            <span class="material-symbols-outlined fill-icon">vaccines</span>
+          </div>
+          <div>
+            <p class="font-bold text-base">Dose: 0.5 mg</p>
+            <p class="text-xs text-[#181210]/60" id="dose-status">Next dose: Today 8PM</p>
+          </div>
+        </div>
+        <button class="bg-primary/10 text-primary font-bold px-4 py-2 rounded-lg text-sm tappable" id="log-dose-btn" onclick="event.stopPropagation(); logDose()">Log</button>
+      </div>
+      <!-- Metrics Grid -->
+      <div class="grid grid-cols-2 gap-4">
+        <!-- Protein Card -->
+        <div class="tappable p-4 bg-background-light rounded-xl border border-transparent hover:border-primary/10 transition-all" onclick="showLogModal('protein')">
+          <div class="flex justify-between items-start mb-4">
+            <span class="material-symbols-outlined text-primary/70">restaurant</span>
+            <div class="relative flex items-center justify-center">
+              <svg class="w-12 h-12 transform -rotate-90">
+                <circle class="text-gray-200" cx="24" cy="24" fill="transparent" r="20" stroke="currentColor" stroke-width="4"></circle>
+                <circle class="text-primary" cx="24" cy="24" fill="transparent" r="20" stroke="currentColor" stroke-dasharray="125.6" id="protein-ring" stroke-dashoffset="80" stroke-linecap="round" stroke-width="4"></circle>
+              </svg>
+              <span class="absolute text-[10px] font-bold" id="protein-pct">35%</span>
+            </div>
+          </div>
+          <h3 class="font-bold text-sm">Protein Target</h3>
+          <p class="text-xs text-[#181210]/60 mt-1">Goal: 120g</p>
+          <p class="text-xs font-semibold text-primary mt-0.5" id="protein-logged">Logged: 42g</p>
+        </div>
+        <!-- Hydration Card -->
+        <div class="tappable p-4 bg-background-light rounded-xl border border-transparent hover:border-primary/10 transition-all" onclick="showLogModal('hydration')">
+          <div class="flex justify-between items-start mb-4">
+            <span class="material-symbols-outlined text-blue-500">water_drop</span>
+            <div class="relative flex items-center justify-center">
+              <svg class="w-12 h-12 transform -rotate-90">
+                <circle class="text-gray-200" cx="24" cy="24" fill="transparent" r="20" stroke="currentColor" stroke-width="4"></circle>
+                <circle class="text-blue-500" cx="24" cy="24" fill="transparent" r="20" stroke="currentColor" stroke-dasharray="125.6" id="hydration-ring" stroke-dashoffset="75" stroke-linecap="round" stroke-width="4"></circle>
+              </svg>
+              <span class="absolute text-[10px] font-bold" id="hydration-pct">40%</span>
+            </div>
+          </div>
+          <h3 class="font-bold text-sm">Hydration</h3>
+          <p class="text-xs text-[#181210]/60 mt-1">Goal: 80oz</p>
+          <p class="text-xs font-semibold text-blue-500 mt-0.5" id="hydration-logged">Logged: 32oz</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 3: Understand Your GLP-1 Signals -->
+  <div class="px-4 pb-28">
+    <h2 class="text-xl font-bold mb-4">Understand Your GLP-1 Signals</h2>
+    <div class="relative group">
+      <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+        <span class="material-symbols-outlined text-gray-400 group-focus-within:text-primary transition-colors">search</span>
+      </div>
+      <input id="home-search" class="block w-full pl-11 pr-4 py-4 bg-background-light border-none rounded-xl focus:ring-2 focus:ring-primary/20 text-sm placeholder:text-gray-400" placeholder="Search symptoms or ask Toby..." type="text" onkeydown="if(event.key==='Enter') handleSearch(this.value)"/>
+      <div class="absolute inset-y-0 right-4 flex items-center">
+        <span class="material-symbols-outlined text-primary text-xl tappable" onclick="handleSearch(document.getElementById('home-search').value)">bolt</span>
+      </div>
+    </div>
+    <!-- Quick Suggestion Pills -->
+    <div class="flex gap-2 mt-4 overflow-x-auto hide-scrollbar">
+      <button class="tappable whitespace-nowrap px-4 py-2 bg-white border border-gray-100 rounded-full text-xs font-medium text-[#181210]/70" onclick="handleSuggestion(this, 'Managing nausea')">Managing nausea</button>
+      <button class="tappable whitespace-nowrap px-4 py-2 bg-white border border-gray-100 rounded-full text-xs font-medium text-[#181210]/70" onclick="handleSuggestion(this, 'Fatigue tips')">Fatigue tips</button>
+      <button class="tappable whitespace-nowrap px-4 py-2 bg-white border border-gray-100 rounded-full text-xs font-medium text-[#181210]/70" onclick="handleSuggestion(this, 'Fullness guide')">Fullness guide</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== INSIGHTS/TRENDS SCREEN ==================== -->
+<div id="screen-trends" class="screen">
+  <!-- Header -->
+  <header class="sticky top-0 z-10 bg-background-light/80 backdrop-blur-md px-4 pt-6 pb-2">
+    <div class="flex items-center justify-between mb-1">
+      <div class="flex items-center gap-3">
+        <span class="material-symbols-outlined text-2xl tappable" onclick="navigateTo('home')">arrow_back</span>
+        <h1 class="text-2xl font-bold tracking-tight">Insights</h1>
+      </div>
+      <button class="tappable p-2 rounded-full hover:bg-black/5" onclick="showToast('No new notifications')">
+        <span class="material-symbols-outlined text-2xl">notifications</span>
+      </button>
+    </div>
+    <p class="text-sm opacity-70 px-9">Understand how your body is responding</p>
+  </header>
+
+  <main class="flex-1 px-4 py-4 space-y-4 pb-28">
+    <!-- 1. AI Summary Box -->
+    <section class="tappable bg-white p-4 rounded-xl shadow-sm border border-[#eee]" onclick="showToast('AI analysis updated today')">
+      <div class="flex items-center gap-2 mb-3">
+        <span class="material-symbols-outlined text-primary text-xl">temp_preferences_custom</span>
+        <h2 class="text-sm font-bold uppercase tracking-wider opacity-60">AI Summary</h2>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <div class="flex items-center gap-1.5 bg-green-50 px-3 py-1.5 rounded-full border border-green-100">
+          <span class="w-2 h-2 rounded-full bg-green-500"></span>
+          <span class="text-xs font-semibold text-green-700">Overall Response: Strong</span>
+        </div>
+        <div class="flex items-center gap-1.5 bg-amber-50 px-3 py-1.5 rounded-full border border-amber-100">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span class="text-xs font-semibold text-amber-700">Muscle Risk: Moderate</span>
+        </div>
+        <div class="flex items-center gap-1.5 bg-primary/10 px-3 py-1.5 rounded-full border border-primary/20">
+          <span class="w-2 h-2 rounded-full bg-primary"></span>
+          <span class="text-xs font-semibold text-primary">Adherence: Excellent</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Treatment Overview Card -->
+    <section class="bg-white p-5 rounded-xl shadow-sm border border-[#eee]">
+      <div class="flex justify-between items-start mb-6">
+        <div>
+          <h3 class="text-lg font-bold mb-1">Injection Status</h3>
+          <p class="text-sm opacity-60">0.5mg • Week 6</p>
+        </div>
+        <div class="bg-primary/10 p-3 rounded-full flex items-center justify-center">
+          <span class="material-symbols-outlined text-primary active-icon text-3xl">person</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-4 mb-6">
+        <div class="flex-1">
+          <div class="text-xs font-medium opacity-50 mb-1">NEXT DOSE</div>
+          <div class="text-xl font-bold flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary">calendar_today</span>
+            In 4 Days
+          </div>
+        </div>
+        <div class="h-10 w-px bg-[#eee]"></div>
+        <div class="flex-1">
+          <div class="text-xs font-medium opacity-50 mb-1">INJECTION SITE</div>
+          <div class="text-sm font-bold uppercase tracking-tight">Left Abdomen</div>
+        </div>
+      </div>
+      <div class="pt-4 border-t border-[#f0f0f0]">
+        <div class="flex justify-between items-end mb-2">
+          <span class="text-sm font-semibold">Medication Consistency</span>
+          <span class="text-xs font-bold text-primary">100% On-time</span>
+        </div>
+        <div class="flex gap-1.5 h-2">
+          <div class="flex-1 bg-primary rounded-full"></div>
+          <div class="flex-1 bg-primary rounded-full"></div>
+          <div class="flex-1 bg-primary rounded-full"></div>
+          <div class="flex-1 bg-primary rounded-full"></div>
+          <div class="flex-1 bg-primary rounded-full"></div>
+          <div class="flex-1 bg-primary rounded-full"></div>
+          <div class="flex-1 bg-background-light rounded-full"></div>
+        </div>
+        <p class="text-[10px] mt-2 opacity-50 font-medium uppercase tracking-widest text-center">6 of 6 doses recorded</p>
+      </div>
+    </section>
+
+    <!-- 3. Body Progress Card -->
+    <section class="bg-white p-5 rounded-xl shadow-sm border border-[#eee]">
+      <h3 class="text-sm font-bold uppercase tracking-wider opacity-60 mb-4">Body Progress</h3>
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-3xl font-bold">198</span>
+            <span class="text-sm font-medium opacity-60">lbs</span>
+          </div>
+          <div class="text-primary font-bold text-sm mt-1">-12 lbs since Week 1</div>
+        </div>
+        <div class="text-right">
+          <div class="text-2xl font-bold text-green-600">92%</div>
+          <div class="text-[10px] font-bold opacity-50 uppercase leading-none">Muscle Retention</div>
+        </div>
+      </div>
+      <!-- Progress Bar Graphic -->
+      <div class="mt-4 h-16 w-full flex items-end gap-1">
+        <div class="flex-1 bg-primary/5 h-full rounded-t-sm"></div>
+        <div class="flex-1 bg-primary/10 h-[90%] rounded-t-sm"></div>
+        <div class="flex-1 bg-primary/20 h-[80%] rounded-t-sm"></div>
+        <div class="flex-1 bg-primary/40 h-[70%] rounded-t-sm"></div>
+        <div class="flex-1 bg-primary/60 h-[65%] rounded-t-sm"></div>
+        <div class="flex-1 bg-primary h-[60%] rounded-t-sm"></div>
+      </div>
+    </section>
+
+    <!-- 4. Nutrition & Hydration Grid -->
+    <div class="grid grid-cols-2 gap-4">
+      <section class="tappable bg-white p-4 rounded-xl shadow-sm border border-[#eee]" onclick="showLogModal('protein')">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="material-symbols-outlined text-amber-500">egg_alt</span>
+          <span class="text-xs font-bold uppercase tracking-tight opacity-60">Protein</span>
+        </div>
+        <div class="mb-2">
+          <span class="text-xl font-bold tracking-tight">82g</span>
+          <span class="text-xs opacity-50">/ 120g</span>
+        </div>
+        <div class="w-full bg-background-light h-1.5 rounded-full overflow-hidden mb-2">
+          <div class="bg-amber-500 h-full w-[68%]"></div>
+        </div>
+        <p class="text-[10px] text-amber-600 font-bold leading-tight">Moderate risk: Increase intake</p>
+      </section>
+      <section class="tappable bg-white p-4 rounded-xl shadow-sm border border-[#eee]" onclick="showLogModal('hydration')">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="material-symbols-outlined text-blue-500">water_drop</span>
+          <span class="text-xs font-bold uppercase tracking-tight opacity-60">Hydration</span>
+        </div>
+        <div class="mb-2">
+          <span class="text-xl font-bold tracking-tight">54oz</span>
+          <span class="text-xs opacity-50">/ 80oz</span>
+        </div>
+        <div class="w-full bg-background-light h-1.5 rounded-full overflow-hidden mb-2">
+          <div class="bg-blue-500 h-full w-[67%]"></div>
+        </div>
+        <p class="text-[10px] text-blue-600 font-bold leading-tight">Stable 7-day trend</p>
+      </section>
+    </div>
+
+    <!-- 5. Appetite & Symptoms Card -->
+    <section class="bg-white p-5 rounded-xl shadow-sm border border-[#eee]">
+      <h3 class="text-sm font-bold uppercase tracking-wider opacity-60 mb-4">Appetite Response Curve</h3>
+      <div class="relative h-24 w-full mb-4">
+        <svg class="w-full h-full text-primary" preserveAspectRatio="none" viewBox="0 0 400 100">
+          <path d="M0 80 Q 50 10, 100 40 T 200 60 T 300 30 T 400 50" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3"></path>
+        </svg>
+        <div class="absolute top-0 left-[25%] flex flex-col items-center">
+          <div class="h-12 w-px bg-primary/20"></div>
+          <span class="text-[8px] font-bold bg-primary text-white px-1.5 py-0.5 rounded-full -mt-1">PEAK</span>
+        </div>
+      </div>
+      <div class="space-y-3">
+        <div class="flex gap-3 items-start">
+          <span class="material-symbols-outlined text-primary text-sm mt-0.5">check_circle</span>
+          <p class="text-xs leading-relaxed opacity-80 font-medium">Strong suppression peaks 48h post-injection.</p>
+        </div>
+        <div class="flex gap-3 items-start">
+          <span class="material-symbols-outlined text-primary text-sm mt-0.5">check_circle</span>
+          <p class="text-xs leading-relaxed opacity-80 font-medium">Nausea stabilization noted in current 0.5mg dose.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Long-Term Journey -->
+    <section class="bg-white p-5 rounded-xl shadow-sm border border-[#eee]">
+      <div class="flex justify-between items-center mb-6">
+        <h3 class="text-sm font-bold uppercase tracking-wider opacity-60">Weight Journey</h3>
+        <span class="text-xs font-bold text-primary">Week 6 of 12</span>
+      </div>
+      <div class="relative flex items-center justify-between px-2">
+        <div class="absolute top-1/2 left-0 right-0 h-1 bg-background-light -translate-y-1/2 -z-0"></div>
+        <div class="absolute top-1/2 left-0 w-[50%] h-1 bg-primary -translate-y-1/2 -z-0"></div>
+        <div class="relative z-10 flex flex-col items-center gap-2">
+          <div class="w-3 h-3 rounded-full bg-primary ring-4 ring-white"></div>
+          <span class="text-[10px] font-bold opacity-50 uppercase">Wk 1</span>
+        </div>
+        <div class="relative z-10 flex flex-col items-center gap-2">
+          <div class="w-3 h-3 rounded-full bg-primary ring-4 ring-white"></div>
+          <span class="text-[10px] font-bold opacity-50 uppercase">Wk 3</span>
+        </div>
+        <div class="relative z-10 flex flex-col items-center gap-2">
+          <div class="w-5 h-5 rounded-full bg-primary ring-4 ring-primary/20 shadow-lg shadow-primary/30 flex items-center justify-center">
+            <span class="material-symbols-outlined text-white text-[12px] active-icon">check</span>
+          </div>
+          <span class="text-[10px] font-bold text-primary uppercase">Wk 6</span>
+        </div>
+        <div class="relative z-10 flex flex-col items-center gap-2">
+          <div class="w-3 h-3 rounded-full bg-background-light border-2 border-[#eee] ring-4 ring-white"></div>
+          <span class="text-[10px] font-bold opacity-30 uppercase">Wk 9</span>
+        </div>
+        <div class="relative z-10 flex flex-col items-center gap-2">
+          <div class="w-3 h-3 rounded-full bg-background-light border-2 border-[#eee] ring-4 ring-white"></div>
+          <span class="text-[10px] font-bold opacity-30 uppercase">Wk 12</span>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ==================== EDUCATION SCREEN ==================== -->
+<div id="screen-education" class="screen">
+  <!-- Header with Soft Gradient -->
+  <header class="relative overflow-hidden bg-gradient-to-br from-mint-soft to-teal-soft pt-8 pb-12 px-6">
+    <div class="max-w-md mx-auto">
+      <div class="flex items-center justify-between mb-6">
+        <button class="tappable w-10 h-10 flex items-center justify-center rounded-full bg-white/50 backdrop-blur-md" onclick="navigateTo('home')">
+          <span class="material-symbols-outlined text-slate-800">arrow_back</span>
+        </button>
+        <button class="tappable w-10 h-10 flex items-center justify-center rounded-full bg-white/50 backdrop-blur-md" onclick="showToast('No new notifications')">
+          <span class="material-symbols-outlined text-slate-800">notifications</span>
+        </button>
+      </div>
+      <h1 class="text-3xl font-bold tracking-tight text-slate-900 mb-2">Education</h1>
+      <p class="text-slate-700 text-lg">Learn how GLP-1 works in your body</p>
+    </div>
+    <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-white/20 rounded-full blur-3xl"></div>
+  </header>
+
+  <main class="max-w-md mx-auto px-4 -mt-6 pb-28 relative z-10">
+    <!-- Search Bar -->
+    <div class="mb-8">
+      <div class="relative flex items-center bg-white rounded-xl shadow-sm border border-slate-200 p-1">
+        <span class="material-symbols-outlined absolute left-4 text-slate-400">search</span>
+        <input id="edu-search" class="w-full pl-11 pr-4 py-3 bg-transparent border-none focus:ring-0 text-slate-800 placeholder:text-slate-400" placeholder="Search GLP-1, side effects..." type="text" onkeydown="if(event.key==='Enter') handleEduSearch(this.value)"/>
+      </div>
+    </div>
+
+    <!-- Recommended Section -->
+    <section class="mb-10">
+      <h3 class="text-lg font-bold text-slate-900 mb-4">Recommended for You</h3>
+      <div class="tappable bg-white rounded-xl overflow-hidden shadow-sm border border-slate-100" onclick="showArticleModal('Why Protein Matters', 'Protect your muscle mass while losing weight. Learn why 0.8g-1.2g of protein per pound is the golden rule for GLP-1 patients.\n\nProtein is essential for maintaining muscle mass during weight loss. GLP-1 medications can cause rapid weight loss, and without adequate protein intake, a significant portion of that weight loss can come from muscle rather than fat.\n\nKey recommendations:\n• Aim for 0.8g-1.2g of protein per pound of body weight\n• Spread protein intake across all meals\n• Focus on lean proteins: chicken, fish, eggs, Greek yogurt\n• Consider a protein supplement if needed')">
+        <div class="h-40 bg-slate-200 relative overflow-hidden">
+          <img class="w-full h-full object-cover" alt="Healthy protein rich meal with steak and greens" src="https://lh3.googleusercontent.com/aida-public/AB6AXuADtq30uKgo7JYzDbZJiCRzWLIKTXhacYTLVp79j47JPzD8pW75mStFoRm4YUHqiVA9eFCwPTgzLDnVnjim2xLVkGnjm42qEBNlhxwgK4q-KVSNs2mRFe1LE0CW4RlccckEUfUMUEMmObO7vrTy0gsMatO_1K7eyzKMwc3kM9nG60IhL4h45PmcyGJmVmNBc3ohiQpcBNhXkI40Njsog7vHHWEX68tiywtyvZ_yIv-Cb7UnShZf9oqBZ0f67wKOHniBaU6QQPnXC8nP"/>
+          <div class="absolute top-3 left-3 bg-primary text-white text-xs font-bold px-2 py-1 rounded-full uppercase tracking-wider">Featured</div>
+        </div>
+        <div class="p-5">
+          <h4 class="text-xl font-bold mb-2">🥩 Why Protein Matters</h4>
+          <p class="text-slate-600 text-sm leading-relaxed mb-4">
+            Protect your muscle mass while losing weight. Learn why 0.8g-1.2g of protein per pound is the golden rule for GLP-1 patients.
+          </p>
+          <button class="text-primary font-semibold flex items-center gap-1 group">
+            Read full guide
+            <span class="material-symbols-outlined text-sm group-hover:translate-x-1 transition-transform">arrow_forward</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Categories -->
+    <div class="space-y-8">
+      <!-- Getting Started -->
+      <section>
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold uppercase tracking-widest text-slate-500">Getting Started</h3>
+        </div>
+        <div class="grid grid-cols-1 gap-3">
+          <div class="tappable flex items-center p-4 bg-white rounded-lg border border-slate-100 shadow-sm" onclick="showArticleModal('How GLP-1 Works', 'GLP-1 (Glucagon-Like Peptide-1) is a naturally occurring hormone that plays a crucial role in regulating blood sugar and appetite.\n\nHow it works:\n• GLP-1 receptors are found in the brain, pancreas, and gut\n• When activated, they slow gastric emptying\n• They increase insulin secretion in response to meals\n• They reduce glucagon secretion\n• They signal fullness to the brain\n\nGLP-1 receptor agonists like Semaglutide mimic this natural hormone, but at higher concentrations, providing sustained appetite suppression and improved blood sugar control.')">
+            <div class="w-12 h-12 rounded-lg bg-mint-soft flex items-center justify-center text-teal-600 mr-4">
+              <span class="material-symbols-outlined">science</span>
+            </div>
+            <div class="flex-1">
+              <h4 class="font-bold text-slate-900">How GLP-1 Works</h4>
+              <p class="text-xs text-slate-500">The biology behind the hunger quiet.</p>
+            </div>
+            <span class="material-symbols-outlined text-slate-300">chevron_right</span>
+          </div>
+          <div class="tappable flex items-center p-4 bg-white rounded-lg border border-slate-100 shadow-sm" onclick="showArticleModal('What to Expect Week 1-4', 'Your first month on GLP-1 medication is a period of adjustment. Here is what to expect:\n\nWeek 1:\n• Mild appetite reduction\n• Possible nausea (usually mild)\n• Start at lowest dose\n\nWeek 2:\n• Appetite suppression becomes more noticeable\n• Nausea typically begins to improve\n• You may notice changes in food preferences\n\nWeek 3-4:\n• Body adjusts to medication\n• Weight loss typically begins (1-2 lbs/week)\n• Energy levels stabilize\n• Important to maintain protein intake')">
+            <div class="w-12 h-12 rounded-lg bg-mint-soft flex items-center justify-center text-teal-600 mr-4">
+              <span class="material-symbols-outlined">calendar_today</span>
+            </div>
+            <div class="flex-1">
+              <h4 class="font-bold text-slate-900">What to Expect Week 1-4</h4>
+              <p class="text-xs text-slate-500">Navigating your first month of treatment.</p>
+            </div>
+            <span class="material-symbols-outlined text-slate-300">chevron_right</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Protecting Your Body -->
+      <section>
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold uppercase tracking-widest text-slate-500">Protecting Your Body</h3>
+        </div>
+        <div class="grid grid-cols-1 gap-3">
+          <div class="tappable flex items-center p-4 bg-white rounded-lg border border-slate-100 shadow-sm" onclick="showArticleModal('Why Protein Is Critical', 'Muscle preservation is non-negotiable during GLP-1 therapy.\n\nKey facts:\n• Up to 40% of weight loss can be muscle without proper nutrition\n• Protein triggers muscle protein synthesis\n• GLP-1 patients need MORE protein than typical dieters\n\nDaily protein targets:\n• Minimum: 0.8g per pound of body weight\n• Optimal: 1.0-1.2g per pound of body weight\n• Spread across 3-4 meals\n\nBest protein sources:\n• Lean meats (chicken, turkey, fish)\n• Eggs and egg whites\n• Greek yogurt\n• Cottage cheese\n• Protein shakes as supplement')">
+            <div class="w-12 h-12 rounded-lg bg-orange-100 flex items-center justify-center text-orange-600 mr-4">
+              <span class="material-symbols-outlined">restaurant</span>
+            </div>
+            <div class="flex-1">
+              <h4 class="font-bold text-slate-900">Why Protein Is Critical</h4>
+              <p class="text-xs text-slate-500">Muscle preservation is non-negotiable.</p>
+            </div>
+            <span class="material-symbols-outlined text-slate-300">chevron_right</span>
+          </div>
+          <div class="tappable flex items-center p-4 bg-white rounded-lg border border-slate-100 shadow-sm" onclick="showArticleModal('Why Strength Training Matters', 'Keep your metabolic engine running with resistance training.\n\nBenefits during GLP-1 therapy:\n• Preserves lean muscle mass\n• Boosts metabolism\n• Improves insulin sensitivity\n• Enhances body composition\n\nRecommended routine:\n• 2-3 strength sessions per week\n• Focus on compound movements\n• Progressive overload\n• Allow adequate recovery\n\nKey exercises:\n• Squats and lunges\n• Push-ups and bench press\n• Rows and pull-ups\n• Deadlifts (with proper form)')">
+            <div class="w-12 h-12 rounded-lg bg-orange-100 flex items-center justify-center text-orange-600 mr-4">
+              <span class="material-symbols-outlined">fitness_center</span>
+            </div>
+            <div class="flex-1">
+              <h4 class="font-bold text-slate-900">Why Strength Training Matters</h4>
+              <p class="text-xs text-slate-500">Keep your metabolic engine running.</p>
+            </div>
+            <span class="material-symbols-outlined text-slate-300">chevron_right</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Side Effect Intelligence -->
+      <section>
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold uppercase tracking-widest text-slate-500">Side Effect Intelligence</h3>
+        </div>
+        <div class="grid grid-cols-1 gap-3">
+          <div class="tappable flex items-center p-4 bg-white rounded-lg border border-slate-100 shadow-sm" onclick="showArticleModal('Nausea Explained', 'Tips for gastric slowing management.\n\nWhy it happens:\n• GLP-1 slows gastric emptying (food stays in stomach longer)\n• This is actually part of how the medication works\n• Usually worst in first 2-4 weeks\n\nManagement strategies:\n• Eat smaller, more frequent meals\n• Avoid fatty or greasy foods\n• Stay hydrated with small sips\n• Ginger tea can help\n• Eat slowly and stop when slightly full\n\nWhen to contact your provider:\n• Persistent vomiting\n• Unable to keep fluids down\n• Severe abdominal pain')">
+            <div class="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600 mr-4">
+              <span class="material-symbols-outlined">sentiment_dissatisfied</span>
+            </div>
+            <div class="flex-1">
+              <h4 class="font-bold text-slate-900">Nausea Explained</h4>
+              <p class="text-xs text-slate-500">Tips for gastric slowing management.</p>
+            </div>
+            <span class="material-symbols-outlined text-slate-300">chevron_right</span>
+          </div>
+          <div class="tappable flex items-center p-4 bg-white rounded-lg border border-slate-100 shadow-sm" onclick="showArticleModal('Constipation on GLP-1', 'Fiber, hydration, and supplements.\n\nWhy it happens:\n• Slower gastric motility affects the entire GI tract\n• Reduced food intake means less bulk\n• Dehydration can worsen symptoms\n\nSolutions:\n• Increase water intake (80oz+ daily)\n• Add fiber gradually (25-30g/day)\n• Psyllium husk supplement\n• Regular physical activity\n• Magnesium citrate (consult provider)\n\nFiber-rich foods:\n• Chia seeds\n• Flaxseed\n• Berries\n• Broccoli\n• Beans and lentils')">
+            <div class="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600 mr-4">
+              <span class="material-symbols-outlined">water_drop</span>
+            </div>
+            <div class="flex-1">
+              <h4 class="font-bold text-slate-900">Constipation on GLP-1</h4>
+              <p class="text-xs text-slate-500">Fiber, hydration, and supplements.</p>
+            </div>
+            <span class="material-symbols-outlined text-slate-300">chevron_right</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Advanced -->
+      <section>
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold uppercase tracking-widest text-slate-500">Advanced</h3>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="tappable p-4 bg-white rounded-lg border border-slate-100 shadow-sm" onclick="showArticleModal('Muscle Loss Risk', 'Deep dive into understanding and preventing muscle loss during GLP-1 therapy.\n\nRisk factors:\n• Inadequate protein intake\n• Sedentary lifestyle\n• Rapid weight loss (>2 lbs/week)\n• Age over 50\n\nMonitoring:\n• Track body composition (not just weight)\n• Monitor grip strength\n• Watch for fatigue and weakness\n• Regular check-ins with provider\n\nPrevention:\n• High protein diet (1g/lb body weight)\n• Resistance training 2-3x/week\n• Adequate sleep (7-9 hours)\n• Consider creatine supplementation')">
+            <span class="material-symbols-outlined text-primary mb-2">monitoring</span>
+            <h4 class="font-bold text-slate-900 text-sm">Muscle Loss Risk</h4>
+            <p class="text-[10px] text-slate-500 mt-1 uppercase font-bold tracking-tighter">Deep Dive</p>
+          </div>
+          <div class="tappable p-4 bg-white rounded-lg border border-slate-100 shadow-sm" onclick="showArticleModal('Dose Escalation', 'Understanding the timeline for dose increases.\n\nTypical Semaglutide escalation:\n• Weeks 1-4: 0.25mg\n• Weeks 5-8: 0.5mg\n• Weeks 9-12: 1.0mg\n• Weeks 13-16: 1.7mg\n• Week 17+: 2.4mg (maintenance)\n\nImportant notes:\n• Escalation depends on tolerability\n• Side effects often return briefly at each increase\n• Your provider may adjust the timeline\n• Never change doses without medical guidance\n• Slower escalation may reduce side effects')">
+            <span class="material-symbols-outlined text-primary mb-2">trending_up</span>
+            <h4 class="font-bold text-slate-900 text-sm">Dose Escalation</h4>
+            <p class="text-[10px] text-slate-500 mt-1 uppercase font-bold tracking-tighter">Timeline</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Safety Warning -->
+      <section class="pb-10">
+        <div class="bg-red-50 border border-red-100 rounded-xl p-5 flex items-start gap-4">
+          <div class="w-10 h-10 shrink-0 bg-red-100 rounded-full flex items-center justify-center text-red-600">
+            <span class="material-symbols-outlined">warning</span>
+          </div>
+          <div>
+            <h4 class="text-red-900 font-bold mb-1">Safety: When to Call Provider</h4>
+            <p class="text-red-800/70 text-sm mb-3">Recognize severe side effects that require immediate medical attention.</p>
+            <button class="tappable bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-4 py-2 rounded-full transition-colors" onclick="showEmergencyModal()">Emergency Protocol</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- ==================== PROFILE SCREEN ==================== -->
+<div id="screen-profile" class="screen">
+  <!-- Header Section -->
+  <header class="flex items-center justify-between p-6 pb-2">
+    <h1 class="text-3xl font-bold tracking-tight">Profile</h1>
+    <button class="tappable p-2 hover:bg-gray-100 rounded-full transition-colors" onclick="showToast('Settings coming soon')">
+      <span class="material-symbols-outlined text-2xl">settings</span>
+    </button>
+  </header>
+
+  <main class="max-w-md mx-auto px-4 space-y-4 pt-4 pb-28">
+    <!-- Identity Card -->
+    <section class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+      <div class="flex justify-between items-start mb-6">
+        <div class="flex gap-4">
+          <div class="w-16 h-16 rounded-full bg-cover bg-center border-2 border-primary/20" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuB9T91t180NPCmThMhyrO3rK5IOcZVhAkgz3rbYwXWPh3OEEeWDo9NEUglvefo1ESmQIk5G7gTIjSkfx7xNhg8B6jrQyD-HNKbdca74B229xsnh6tMHDWVPN3Zybrjc7L75RTWzsI311TWbTj_cf7T6PbCzXhaCMkFXPjfzPvcGCzTe3nAZDQ3wW3c4RUexdiJQYsD2tyA32jPTks9CYTKdZ5nJmxikYBMfV7Y_fkNaEHxyArG6yFj96fvclkrj__BYxV1HZaXOZUMA')"></div>
+          <div>
+            <h2 class="text-xl font-bold">Ray Wade</h2>
+            <p class="text-sm text-gray-500 font-medium">Week 6 • 0.5mg Semaglutide</p>
+            <div class="mt-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+              GLP-1 Journey Active
+            </div>
+          </div>
+        </div>
+        <div class="relative w-16 h-16">
+          <svg class="w-full h-full">
+            <circle class="text-gray-200" cx="32" cy="32" fill="transparent" r="28" stroke="currentColor" stroke-width="4"></circle>
+            <circle class="text-primary progress-ring__circle" cx="32" cy="32" fill="transparent" r="28" stroke="currentColor" stroke-dasharray="175.9" stroke-dashoffset="133.7" stroke-linecap="round" stroke-width="4"></circle>
+          </svg>
+          <div class="absolute inset-0 flex items-center justify-center text-xs font-bold">24%</div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4 pt-4 border-t border-gray-100">
+        <div class="text-center">
+          <p class="text-xs text-gray-500 uppercase tracking-wider font-semibold">Starting</p>
+          <p class="text-lg font-bold">210 lbs</p>
+        </div>
+        <div class="text-center border-l border-gray-100">
+          <p class="text-xs text-gray-500 uppercase tracking-wider font-semibold">Current</p>
+          <p class="text-lg font-bold text-primary">198 lbs</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Treatment Details -->
+    <section class="space-y-2">
+      <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest px-2">Treatment Details</h3>
+      <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="tappable p-4 flex items-center justify-between border-b border-gray-50" onclick="showToast('Medication: Semaglutide (0.5mg)')">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-primary">medication</span>
+            <span class="font-medium">Medication</span>
+          </div>
+          <span class="text-sm font-semibold">Semaglutide (0.5mg)</span>
+        </div>
+        <div class="tappable p-4 flex items-center justify-between" onclick="showToast('Injection: Mondays, Left Abdomen')">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-primary">calendar_month</span>
+            <span class="font-medium">Preferences</span>
+          </div>
+          <span class="text-sm text-right font-semibold">Mondays • Left Abdomen</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Goals -->
+    <section class="space-y-2">
+      <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest px-2">Goals</h3>
+      <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="tappable p-4 flex items-center justify-between border-b border-gray-50" onclick="showToast('Weight goal: 175 lbs')">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-primary">monitoring</span>
+            <span class="font-medium">Weight Goal</span>
+          </div>
+          <span class="text-sm font-semibold">175 lbs</span>
+        </div>
+        <div class="tappable p-4 flex items-center justify-between border-b border-gray-50" onclick="showToast('Protein goal: 120g / day')">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-primary">restaurant</span>
+            <span class="font-medium">Protein Goal</span>
+          </div>
+          <span class="text-sm font-semibold">120g / day</span>
+        </div>
+        <div class="tappable p-4 flex items-center justify-between" onclick="showToast('Hydration goal: 80oz / day')">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-primary">water_drop</span>
+            <span class="font-medium">Hydration Goal</span>
+          </div>
+          <span class="text-sm font-semibold">80oz / day</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Health Information -->
+    <section class="space-y-2">
+      <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest px-2">Health Information</h3>
+      <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="tappable p-4 flex items-center justify-between border-b border-gray-50" onclick="showToast('Condition: Hypertension')">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-primary">clinical_notes</span>
+            <span class="font-medium">Conditions</span>
+          </div>
+          <span class="text-sm font-semibold">Hypertension</span>
+        </div>
+        <div class="tappable p-4 flex items-center justify-between" onclick="showToast('No known allergies')">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-primary">warning</span>
+            <span class="font-medium">Allergies</span>
+          </div>
+          <span class="text-sm font-semibold">None</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Preferences & Support -->
+    <section class="space-y-2">
+      <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest px-2">Preferences & Support</h3>
+      <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <button class="tappable w-full p-4 flex items-center justify-between border-b border-gray-50 hover:bg-gray-50 transition-colors" onclick="showToast('Notification settings coming soon')">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-gray-400">notifications</span>
+            <span class="font-medium">Notifications</span>
+          </div>
+          <span class="material-symbols-outlined text-gray-400">chevron_right</span>
+        </button>
+        <button class="tappable w-full p-4 flex items-center justify-between border-b border-gray-50 hover:bg-gray-50 transition-colors" onclick="showToast('AI Preferences coming soon')">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-gray-400">psychology</span>
+            <span class="font-medium">AI Preferences</span>
+          </div>
+          <span class="material-symbols-outlined text-gray-400">chevron_right</span>
+        </button>
+        <button class="tappable w-full p-4 flex items-center justify-between border-b border-gray-50 hover:bg-gray-50 transition-colors" onclick="showToast('Help Center coming soon')">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-gray-400">help</span>
+            <span class="font-medium">Help Center</span>
+          </div>
+          <span class="material-symbols-outlined text-gray-400">chevron_right</span>
+        </button>
+        <button class="tappable w-full p-4 flex items-center justify-between text-primary hover:bg-red-50 transition-colors" onclick="showLogoutModal()">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined">logout</span>
+            <span class="font-semibold">Log Out</span>
+          </div>
+        </button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+<nav id="bottom-nav" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t border-gray-100 px-6 pt-3 flex items-center justify-between z-50" style="padding-bottom: max(1.5rem, env(safe-area-inset-bottom))">
+  <a class="nav-item tappable flex flex-col items-center gap-1" data-screen="home" onclick="navigateTo('home')">
+    <span class="material-symbols-outlined text-2xl">home</span>
+    <span class="text-[10px] font-bold uppercase tracking-wider">Home</span>
+  </a>
+  <a class="nav-item tappable flex flex-col items-center gap-1" data-screen="trends" onclick="navigateTo('trends')">
+    <span class="material-symbols-outlined text-2xl">monitoring</span>
+    <span class="text-[10px] font-bold uppercase tracking-wider">Trends</span>
+  </a>
+  <a class="nav-item tappable flex flex-col items-center gap-1" data-screen="education" onclick="navigateTo('education')">
+    <span class="material-symbols-outlined text-2xl">school</span>
+    <span class="text-[10px] font-bold uppercase tracking-wider">Education</span>
+  </a>
+  <a class="nav-item tappable flex flex-col items-center gap-1" data-screen="profile" onclick="navigateTo('profile')">
+    <span class="material-symbols-outlined text-2xl">account_circle</span>
+    <span class="text-[10px] font-bold uppercase tracking-wider">Profile</span>
+  </a>
+</nav>
+
+<!-- ==================== TOAST NOTIFICATION ==================== -->
+<div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-[100] pointer-events-none"></div>
+
+<!-- ==================== MODAL OVERLAY ==================== -->
+<div id="modal-overlay" class="fixed inset-0 z-[90] hidden">
+  <div id="modal-backdrop" class="absolute inset-0 bg-black/40 modal-backdrop" onclick="closeModal()"></div>
+  <div id="modal-sheet" class="absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white rounded-t-3xl modal-sheet max-h-[85vh] overflow-y-auto">
+    <div class="sticky top-0 bg-white rounded-t-3xl z-10 pt-3 pb-2 px-6">
+      <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-4"></div>
+    </div>
+    <div id="modal-content" class="px-6 pb-8"></div>
+  </div>
+</div>
+
+</div><!-- End App Container -->
+
+<script>
+// ==================== APP STATE ====================
+const state = {
+  currentScreen: 'home',
+  injectionLogged: false,
+  doseLogged: false,
+  proteinLogged: 42,
+  proteinGoal: 120,
+  hydrationLogged: 32,
+  hydrationGoal: 80,
+  selectedDate: 17,
+};
+
+// ==================== NAVIGATION ====================
+function navigateTo(screen) {
+  // Hide all screens
+  document.querySelectorAll('.screen').forEach(s => {
+    s.classList.remove('active');
+  });
+  // Show target screen
+  const target = document.getElementById('screen-' + screen);
+  if (target) {
+    target.classList.add('active');
+    target.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }
+  state.currentScreen = screen;
+  updateNav();
+}
+
+function updateNav() {
+  document.querySelectorAll('.nav-item').forEach(item => {
+    const screen = item.dataset.screen;
+    const icon = item.querySelector('.material-symbols-outlined');
+    const label = item.querySelector('span:last-child');
+    
+    if (screen === state.currentScreen) {
+      item.classList.remove('text-gray-400');
+      item.classList.add('text-primary');
+      icon.classList.add('fill-icon');
+    } else {
+      item.classList.remove('text-primary');
+      item.classList.add('text-gray-400');
+      icon.classList.remove('fill-icon');
+    }
+  });
+}
+
+// ==================== TOAST NOTIFICATIONS ====================
+function showToast(message, duration = 2000) {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = 'toast bg-[#181210] text-white px-5 py-3 rounded-xl shadow-2xl text-sm font-medium text-center max-w-[300px]';
+  toast.textContent = message;
+  container.appendChild(toast);
+  
+  setTimeout(() => {
+    toast.classList.add('hiding');
+    setTimeout(() => toast.remove(), 300);
+  }, duration);
+}
+
+// ==================== MODAL ====================
+function showModal(content) {
+  const overlay = document.getElementById('modal-overlay');
+  const backdrop = document.getElementById('modal-backdrop');
+  const sheet = document.getElementById('modal-sheet');
+  const contentEl = document.getElementById('modal-content');
+  
+  contentEl.innerHTML = content;
+  overlay.classList.remove('hidden');
+  backdrop.classList.remove('hiding');
+  sheet.classList.remove('hiding');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  const overlay = document.getElementById('modal-overlay');
+  const backdrop = document.getElementById('modal-backdrop');
+  const sheet = document.getElementById('modal-sheet');
+  
+  backdrop.classList.add('hiding');
+  sheet.classList.add('hiding');
+  
+  setTimeout(() => {
+    overlay.classList.add('hidden');
+    document.body.style.overflow = '';
+  }, 300);
+}
+
+// ==================== HOME INTERACTIONS ====================
+function selectDate(el, day, num) {
+  document.querySelectorAll('.date-item').forEach(d => {
+    d.classList.remove('selected');
+    d.style.minWidth = '56px';
+    d.style.height = '80px';
+    d.style.marginTop = '0';
+    const dayLabel = d.querySelector('.day-label');
+    const dayNumber = d.querySelector('.day-number');
+    if (dayLabel) dayLabel.style.fontWeight = '700';
+    if (dayNumber) { dayNumber.style.fontSize = '1.125rem'; dayNumber.style.fontWeight = '700'; }
+    // Remove the dot if it exists
+    const dot = d.querySelector('.date-dot');
+    if (dot) dot.remove();
+  });
+  
+  el.classList.add('selected');
+  state.selectedDate = num;
+}
+
+function showInjectionModal() {
+  if (state.injectionLogged) {
+    showToast('Injection already logged today!');
+    return;
+  }
+  showModal(`
+    <h2 class="text-2xl font-bold mb-2">Log Injection</h2>
+    <p class="text-gray-500 mb-6">Record your Semaglutide injection for today.</p>
+    
+    <div class="space-y-4 mb-6">
+      <div class="bg-background-light rounded-xl p-4">
+        <div class="flex justify-between items-center mb-2">
+          <span class="text-sm font-medium text-gray-500">Medication</span>
+          <span class="text-sm font-bold">Semaglutide</span>
+        </div>
+        <div class="flex justify-between items-center mb-2">
+          <span class="text-sm font-medium text-gray-500">Dose</span>
+          <span class="text-sm font-bold">0.5 mg</span>
+        </div>
+        <div class="flex justify-between items-center mb-2">
+          <span class="text-sm font-medium text-gray-500">Site</span>
+          <span class="text-sm font-bold">Left Abdomen</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-sm font-medium text-gray-500">Time</span>
+          <span class="text-sm font-bold">Now</span>
+        </div>
+      </div>
+    </div>
+    
+    <button onclick="confirmInjection()" class="tappable w-full bg-primary text-white font-bold py-4 rounded-xl shadow-lg shadow-primary/20 mb-3">
+      Confirm Injection
+    </button>
+    <button onclick="closeModal()" class="tappable w-full bg-background-light text-[#181210] font-medium py-4 rounded-xl">
+      Cancel
+    </button>
+  `);
+}
+
+function confirmInjection() {
+  state.injectionLogged = true;
+  closeModal();
+  showToast('Injection logged successfully! ✓');
+}
+
+function logDose() {
+  if (state.doseLogged) {
+    showToast('Dose already logged!');
+    return;
+  }
+  state.doseLogged = true;
+  const btn = document.getElementById('log-dose-btn');
+  btn.textContent = '✓';
+  btn.classList.remove('bg-primary/10', 'text-primary');
+  btn.classList.add('bg-green-100', 'text-green-600');
+  document.getElementById('dose-status').textContent = 'Logged at ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+  showToast('Dose logged successfully!');
+}
+
+function showDoseDetail() {
+  showModal(`
+    <h2 class="text-2xl font-bold mb-2">Dose Details</h2>
+    <p class="text-gray-500 mb-6">Your current medication schedule</p>
+    
+    <div class="space-y-4">
+      <div class="bg-background-light rounded-xl p-4">
+        <div class="flex justify-between items-center mb-3">
+          <span class="text-sm font-medium text-gray-500">Medication</span>
+          <span class="text-sm font-bold">Semaglutide</span>
+        </div>
+        <div class="flex justify-between items-center mb-3">
+          <span class="text-sm font-medium text-gray-500">Current Dose</span>
+          <span class="text-sm font-bold">0.5 mg</span>
+        </div>
+        <div class="flex justify-between items-center mb-3">
+          <span class="text-sm font-medium text-gray-500">Frequency</span>
+          <span class="text-sm font-bold">Weekly (Mondays)</span>
+        </div>
+        <div class="flex justify-between items-center mb-3">
+          <span class="text-sm font-medium text-gray-500">Next Dose</span>
+          <span class="text-sm font-bold">${state.doseLogged ? 'Next Monday' : 'Today 8PM'}</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-sm font-medium text-gray-500">Week</span>
+          <span class="text-sm font-bold">6 of 12</span>
+        </div>
+      </div>
+    </div>
+    
+    <button onclick="closeModal()" class="tappable w-full bg-primary text-white font-bold py-4 rounded-xl mt-6">
+      Close
+    </button>
+  `);
+}
+
+function showLogModal(type) {
+  if (type === 'protein') {
+    showModal(`
+      <h2 class="text-2xl font-bold mb-2">Log Protein</h2>
+      <p class="text-gray-500 mb-6">Track your protein intake</p>
+      
+      <div class="grid grid-cols-3 gap-3 mb-6">
+        <button onclick="addProtein(10)" class="tappable bg-background-light rounded-xl py-4 text-center font-bold hover:bg-primary/10 transition-colors">+10g</button>
+        <button onclick="addProtein(20)" class="tappable bg-background-light rounded-xl py-4 text-center font-bold hover:bg-primary/10 transition-colors">+20g</button>
+        <button onclick="addProtein(30)" class="tappable bg-background-light rounded-xl py-4 text-center font-bold hover:bg-primary/10 transition-colors">+30g</button>
+      </div>
+      
+      <div class="text-center mb-6">
+        <span class="text-4xl font-bold text-primary" id="modal-protein-total">${state.proteinLogged}g</span>
+        <span class="text-gray-400"> / ${state.proteinGoal}g</span>
+      </div>
+      
+      <div class="w-full bg-background-light h-2 rounded-full overflow-hidden mb-6">
+        <div class="bg-primary h-full rounded-full transition-all duration-300" id="modal-protein-bar" style="width: ${(state.proteinLogged / state.proteinGoal * 100)}%"></div>
+      </div>
+      
+      <button onclick="closeModal()" class="tappable w-full bg-primary text-white font-bold py-4 rounded-xl">
+        Done
+      </button>
+    `);
+  } else {
+    showModal(`
+      <h2 class="text-2xl font-bold mb-2">Log Hydration</h2>
+      <p class="text-gray-500 mb-6">Track your water intake</p>
+      
+      <div class="grid grid-cols-3 gap-3 mb-6">
+        <button onclick="addHydration(8)" class="tappable bg-background-light rounded-xl py-4 text-center font-bold hover:bg-blue-50 transition-colors">+8oz</button>
+        <button onclick="addHydration(16)" class="tappable bg-background-light rounded-xl py-4 text-center font-bold hover:bg-blue-50 transition-colors">+16oz</button>
+        <button onclick="addHydration(24)" class="tappable bg-background-light rounded-xl py-4 text-center font-bold hover:bg-blue-50 transition-colors">+24oz</button>
+      </div>
+      
+      <div class="text-center mb-6">
+        <span class="text-4xl font-bold text-blue-500" id="modal-hydration-total">${state.hydrationLogged}oz</span>
+        <span class="text-gray-400"> / ${state.hydrationGoal}oz</span>
+      </div>
+      
+      <div class="w-full bg-background-light h-2 rounded-full overflow-hidden mb-6">
+        <div class="bg-blue-500 h-full rounded-full transition-all duration-300" id="modal-hydration-bar" style="width: ${(state.hydrationLogged / state.hydrationGoal * 100)}%"></div>
+      </div>
+      
+      <button onclick="closeModal()" class="tappable w-full bg-blue-500 text-white font-bold py-4 rounded-xl">
+        Done
+      </button>
+    `);
+  }
+}
+
+function addProtein(amount) {
+  state.proteinLogged = Math.min(state.proteinLogged + amount, state.proteinGoal);
+  const pct = Math.round((state.proteinLogged / state.proteinGoal) * 100);
+  
+  // Update modal
+  const modalTotal = document.getElementById('modal-protein-total');
+  const modalBar = document.getElementById('modal-protein-bar');
+  if (modalTotal) modalTotal.textContent = state.proteinLogged + 'g';
+  if (modalBar) modalBar.style.width = pct + '%';
+  
+  // Update home screen
+  document.getElementById('protein-pct').textContent = pct + '%';
+  document.getElementById('protein-logged').textContent = 'Logged: ' + state.proteinLogged + 'g';
+  const circumference = 125.6;
+  const offset = circumference - (pct / 100 * circumference);
+  document.getElementById('protein-ring').setAttribute('stroke-dashoffset', offset);
+  
+  showToast('+' + amount + 'g protein logged');
+}
+
+function addHydration(amount) {
+  state.hydrationLogged = Math.min(state.hydrationLogged + amount, state.hydrationGoal);
+  const pct = Math.round((state.hydrationLogged / state.hydrationGoal) * 100);
+  
+  // Update modal
+  const modalTotal = document.getElementById('modal-hydration-total');
+  const modalBar = document.getElementById('modal-hydration-bar');
+  if (modalTotal) modalTotal.textContent = state.hydrationLogged + 'oz';
+  if (modalBar) modalBar.style.width = pct + '%';
+  
+  // Update home screen
+  document.getElementById('hydration-pct').textContent = pct + '%';
+  document.getElementById('hydration-logged').textContent = 'Logged: ' + state.hydrationLogged + 'oz';
+  const circumference = 125.6;
+  const offset = circumference - (pct / 100 * circumference);
+  document.getElementById('hydration-ring').setAttribute('stroke-dashoffset', offset);
+  
+  showToast('+' + amount + 'oz water logged');
+}
+
+// ==================== SEARCH ====================
+function handleSearch(query) {
+  if (!query.trim()) return;
+  showToast('Searching: "' + query.trim() + '"...');
+  setTimeout(() => {
+    navigateTo('education');
+  }, 800);
+}
+
+function handleSuggestion(btn, topic) {
+  btn.classList.remove('bg-white', 'text-[#181210]/70');
+  btn.classList.add('bg-primary', 'text-white');
+  showToast('Loading: ' + topic);
+  setTimeout(() => {
+    btn.classList.remove('bg-primary', 'text-white');
+    btn.classList.add('bg-white', 'text-[#181210]/70');
+    navigateTo('education');
+  }, 800);
+}
+
+function handleEduSearch(query) {
+  if (!query.trim()) return;
+  showToast('Searching articles for "' + query.trim() + '"...');
+}
+
+// ==================== EDUCATION INTERACTIONS ====================
+function showArticleModal(title, body) {
+  const formattedBody = body.replace(/\n/g, '<br>');
+  showModal(`
+    <h2 class="text-2xl font-bold mb-4">${title}</h2>
+    <div class="text-sm text-gray-600 leading-relaxed mb-6" style="white-space: pre-line;">${formattedBody}</div>
+    <button onclick="closeModal()" class="tappable w-full bg-primary text-white font-bold py-4 rounded-xl">
+      Close
+    </button>
+  `);
+}
+
+function showEmergencyModal() {
+  showModal(`
+    <div class="text-center mb-6">
+      <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+        <span class="material-symbols-outlined text-red-600 text-3xl">emergency</span>
+      </div>
+      <h2 class="text-2xl font-bold text-red-900 mb-2">Emergency Protocol</h2>
+      <p class="text-red-800/70">When to seek immediate medical attention</p>
+    </div>
+    
+    <div class="space-y-3 mb-6">
+      <div class="flex gap-3 items-start bg-red-50 p-4 rounded-xl">
+        <span class="material-symbols-outlined text-red-600 text-xl mt-0.5">report</span>
+        <div>
+          <p class="font-bold text-red-900 text-sm">Severe abdominal pain</p>
+          <p class="text-xs text-red-700/70">Could indicate pancreatitis</p>
+        </div>
+      </div>
+      <div class="flex gap-3 items-start bg-red-50 p-4 rounded-xl">
+        <span class="material-symbols-outlined text-red-600 text-xl mt-0.5">report</span>
+        <div>
+          <p class="font-bold text-red-900 text-sm">Persistent vomiting (>24 hrs)</p>
+          <p class="text-xs text-red-700/70">Risk of dehydration</p>
+        </div>
+      </div>
+      <div class="flex gap-3 items-start bg-red-50 p-4 rounded-xl">
+        <span class="material-symbols-outlined text-red-600 text-xl mt-0.5">report</span>
+        <div>
+          <p class="font-bold text-red-900 text-sm">Signs of allergic reaction</p>
+          <p class="text-xs text-red-700/70">Swelling, difficulty breathing, rash</p>
+        </div>
+      </div>
+      <div class="flex gap-3 items-start bg-red-50 p-4 rounded-xl">
+        <span class="material-symbols-outlined text-red-600 text-xl mt-0.5">report</span>
+        <div>
+          <p class="font-bold text-red-900 text-sm">Vision changes</p>
+          <p class="text-xs text-red-700/70">Could indicate retinopathy</p>
+        </div>
+      </div>
+    </div>
+    
+    <a href="tel:911" class="tappable block w-full bg-red-600 text-white font-bold py-4 rounded-xl text-center mb-3">
+      Call 911
+    </a>
+    <button onclick="closeModal()" class="tappable w-full bg-background-light text-[#181210] font-medium py-4 rounded-xl">
+      Close
+    </button>
+  `);
+}
+
+// ==================== PROFILE INTERACTIONS ====================
+function showLogoutModal() {
+  showModal(`
+    <div class="text-center mb-6">
+      <div class="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+        <span class="material-symbols-outlined text-primary text-3xl">logout</span>
+      </div>
+      <h2 class="text-2xl font-bold mb-2">Log Out?</h2>
+      <p class="text-gray-500">Are you sure you want to log out of your account?</p>
+    </div>
+    
+    <button onclick="confirmLogout()" class="tappable w-full bg-primary text-white font-bold py-4 rounded-xl mb-3">
+      Log Out
+    </button>
+    <button onclick="closeModal()" class="tappable w-full bg-background-light text-[#181210] font-medium py-4 rounded-xl">
+      Cancel
+    </button>
+  `);
+}
+
+function confirmLogout() {
+  closeModal();
+  showToast('Logged out successfully');
+  setTimeout(() => navigateTo('home'), 500);
+}
+
+// ==================== INIT ====================
+updateNav();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>GLP-1 Education Hub</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#fc4503",
+                        "background-light": "#f8f6f5",
+                        "background-dark": "#23140f",
+                        "mint-soft": "#e0f2f1",
+                        "teal-soft": "#b2dfdb",
+                    },
+                    fontFamily: {
+                        "display": ["Inter", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.5rem",
+                        "lg": "1rem",
+                        "xl": "1.5rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .active-nav .material-symbols-outlined {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 antialiased">
+<!-- Header with Soft Gradient -->
+<header class="relative overflow-hidden bg-gradient-to-br from-mint-soft to-teal-soft dark:from-teal-900/20 dark:to-teal-800/20 pt-8 pb-12 px-6">
+<div class="max-w-md mx-auto">
+<div class="flex items-center justify-between mb-6">
+<button class="w-10 h-10 flex items-center justify-center rounded-full bg-white/50 dark:bg-white/10 backdrop-blur-md">
+<span class="material-symbols-outlined text-slate-800 dark:text-white">arrow_back</span>
+</button>
+<button class="w-10 h-10 flex items-center justify-center rounded-full bg-white/50 dark:bg-white/10 backdrop-blur-md">
+<span class="material-symbols-outlined text-slate-800 dark:text-white">notifications</span>
+</button>
+</div>
+<h1 class="text-3xl font-bold tracking-tight text-slate-900 dark:text-white mb-2">Education</h1>
+<p class="text-slate-700 dark:text-slate-300 text-lg">Learn how GLP-1 works in your body</p>
+</div>
+<!-- Abstract Decorative Shape -->
+<div class="absolute -right-10 -bottom-10 w-40 h-40 bg-white/20 rounded-full blur-3xl"></div>
+</header>
+<main class="max-w-md mx-auto px-4 -mt-6 pb-24 relative z-10">
+<!-- Search Bar -->
+<div class="mb-8">
+<div class="relative flex items-center bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-1">
+<span class="material-symbols-outlined absolute left-4 text-slate-400">search</span>
+<input class="w-full pl-11 pr-4 py-3 bg-transparent border-none focus:ring-0 text-slate-800 dark:text-slate-200 placeholder:text-slate-400" placeholder="Search GLP-1, side effects..." type="text"/>
+</div>
+</div>
+<!-- Recommended Section -->
+<section class="mb-10">
+<h3 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Recommended for You</h3>
+<div class="bg-white dark:bg-slate-800 rounded-xl overflow-hidden shadow-sm border border-slate-100 dark:border-slate-700">
+<div class="h-40 bg-slate-200 relative overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Healthy protein rich meal with steak and greens" src="https://lh3.googleusercontent.com/aida-public/AB6AXuADtq30uKgo7JYzDbZJiCRzWLIKTXhacYTLVp79j47JPzD8pW75mStFoRm4YUHqiVA9eFCwPTgzLDnVnjim2xLVkGnjm42qEBNlhxwgK4q-KVSNs2mRFe1LE0CW4RlccckEUfUMUEMmObO7vrTy0gsMatO_1K7eyzKMwc3kM9nG60IhL4h45PmcyGJmVmNBc3ohiQpcBNhXkI40Njsog7vHHWEX68tiywtyvZ_yIv-Cb7UnShZf9oqBZ0f67wKOHniBaU6QQPnXC8nP"/>
+<div class="absolute top-3 left-3 bg-primary text-white text-xs font-bold px-2 py-1 rounded-full uppercase tracking-wider">Featured</div>
+</div>
+<div class="p-5">
+<h4 class="text-xl font-bold mb-2">🥩 Why Protein Matters</h4>
+<p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-4">
+                        Protect your muscle mass while losing weight. Learn why 0.8g-1.2g of protein per pound is the golden rule for GLP-1 patients.
+                    </p>
+<button class="text-primary font-semibold flex items-center gap-1 group">
+                        Read full guide 
+                        <span class="material-symbols-outlined text-sm group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Categories -->
+<div class="space-y-8">
+<!-- Section 1 -->
+<section>
+<div class="flex items-center justify-between mb-4">
+<h3 class="text-sm font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">Getting Started</h3>
+</div>
+<div class="grid grid-cols-1 gap-3">
+<div class="flex items-center p-4 bg-white dark:bg-slate-800 rounded-lg border border-slate-100 dark:border-slate-700 shadow-sm">
+<div class="w-12 h-12 rounded-lg bg-mint-soft dark:bg-teal-900/40 flex items-center justify-center text-teal-600 dark:text-teal-400 mr-4">
+<span class="material-symbols-outlined">science</span>
+</div>
+<div class="flex-1">
+<h4 class="font-bold text-slate-900 dark:text-white">How GLP-1 Works</h4>
+<p class="text-xs text-slate-500 dark:text-slate-400">The biology behind the hunger quiet.</p>
+</div>
+<span class="material-symbols-outlined text-slate-300">chevron_right</span>
+</div>
+<div class="flex items-center p-4 bg-white dark:bg-slate-800 rounded-lg border border-slate-100 dark:border-slate-700 shadow-sm">
+<div class="w-12 h-12 rounded-lg bg-mint-soft dark:bg-teal-900/40 flex items-center justify-center text-teal-600 dark:text-teal-400 mr-4">
+<span class="material-symbols-outlined">calendar_today</span>
+</div>
+<div class="flex-1">
+<h4 class="font-bold text-slate-900 dark:text-white">What to Expect Week 1-4</h4>
+<p class="text-xs text-slate-500 dark:text-slate-400">Navigating your first month of treatment.</p>
+</div>
+<span class="material-symbols-outlined text-slate-300">chevron_right</span>
+</div>
+</div>
+</section>
+<!-- Section 2 -->
+<section>
+<div class="flex items-center justify-between mb-4">
+<h3 class="text-sm font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">Protecting Your Body</h3>
+</div>
+<div class="grid grid-cols-1 gap-3">
+<div class="flex items-center p-4 bg-white dark:bg-slate-800 rounded-lg border border-slate-100 dark:border-slate-700 shadow-sm">
+<div class="w-12 h-12 rounded-lg bg-orange-100 dark:bg-orange-900/20 flex items-center justify-center text-orange-600 dark:text-orange-400 mr-4">
+<span class="material-symbols-outlined">restaurant</span>
+</div>
+<div class="flex-1">
+<h4 class="font-bold text-slate-900 dark:text-white">Why Protein Is Critical</h4>
+<p class="text-xs text-slate-500 dark:text-slate-400">Muscle preservation is non-negotiable.</p>
+</div>
+<span class="material-symbols-outlined text-slate-300">chevron_right</span>
+</div>
+<div class="flex items-center p-4 bg-white dark:bg-slate-800 rounded-lg border border-slate-100 dark:border-slate-700 shadow-sm">
+<div class="w-12 h-12 rounded-lg bg-orange-100 dark:bg-orange-900/20 flex items-center justify-center text-orange-600 dark:text-orange-400 mr-4">
+<span class="material-symbols-outlined">fitness_center</span>
+</div>
+<div class="flex-1">
+<h4 class="font-bold text-slate-900 dark:text-white">Why Strength Training Matters</h4>
+<p class="text-xs text-slate-500 dark:text-slate-400">Keep your metabolic engine running.</p>
+</div>
+<span class="material-symbols-outlined text-slate-300">chevron_right</span>
+</div>
+</div>
+</section>
+<!-- Section 3 -->
+<section>
+<div class="flex items-center justify-between mb-4">
+<h3 class="text-sm font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">Side Effect Intelligence</h3>
+</div>
+<div class="grid grid-cols-1 gap-3">
+<div class="flex items-center p-4 bg-white dark:bg-slate-800 rounded-lg border border-slate-100 dark:border-slate-700 shadow-sm">
+<div class="w-12 h-12 rounded-lg bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center text-blue-600 dark:text-blue-400 mr-4">
+<span class="material-symbols-outlined">sentiment_dissatisfied</span>
+</div>
+<div class="flex-1">
+<h4 class="font-bold text-slate-900 dark:text-white">Nausea Explained</h4>
+<p class="text-xs text-slate-500 dark:text-slate-400">Tips for gastric slowing management.</p>
+</div>
+<span class="material-symbols-outlined text-slate-300">chevron_right</span>
+</div>
+<div class="flex items-center p-4 bg-white dark:bg-slate-800 rounded-lg border border-slate-100 dark:border-slate-700 shadow-sm">
+<div class="w-12 h-12 rounded-lg bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center text-blue-600 dark:text-blue-400 mr-4">
+<span class="material-symbols-outlined">water_drop</span>
+</div>
+<div class="flex-1">
+<h4 class="font-bold text-slate-900 dark:text-white">Constipation on GLP-1</h4>
+<p class="text-xs text-slate-500 dark:text-slate-400">Fiber, hydration, and supplements.</p>
+</div>
+<span class="material-symbols-outlined text-slate-300">chevron_right</span>
+</div>
+</div>
+</section>
+<!-- Section 4 -->
+<section>
+<div class="flex items-center justify-between mb-4">
+<h3 class="text-sm font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">Advanced</h3>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div class="p-4 bg-white dark:bg-slate-800 rounded-lg border border-slate-100 dark:border-slate-700 shadow-sm">
+<span class="material-symbols-outlined text-primary mb-2">monitoring</span>
+<h4 class="font-bold text-slate-900 dark:text-white text-sm">Muscle Loss Risk</h4>
+<p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 uppercase font-bold tracking-tighter">Deep Dive</p>
+</div>
+<div class="p-4 bg-white dark:bg-slate-800 rounded-lg border border-slate-100 dark:border-slate-700 shadow-sm">
+<span class="material-symbols-outlined text-primary mb-2">trending_up</span>
+<h4 class="font-bold text-slate-900 dark:text-white text-sm">Dose Escalation</h4>
+<p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 uppercase font-bold tracking-tighter">Timeline</p>
+</div>
+</div>
+</section>
+<!-- Section 5 -->
+<section class="pb-10">
+<div class="bg-red-50 dark:bg-red-950/20 border border-red-100 dark:border-red-900 rounded-xl p-5 flex items-start gap-4">
+<div class="w-10 h-10 shrink-0 bg-red-100 dark:bg-red-900/40 rounded-full flex items-center justify-center text-red-600 dark:text-red-400">
+<span class="material-symbols-outlined">warning</span>
+</div>
+<div>
+<h4 class="text-red-900 dark:text-red-200 font-bold mb-1">Safety: When to Call Provider</h4>
+<p class="text-red-800/70 dark:text-red-300/60 text-sm mb-3">Recognize severe side effects that require immediate medical attention.</p>
+<button class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-4 py-2 rounded-full transition-colors">Emergency Protocol</button>
+</div>
+</div>
+</section>
+</div>
+</main>
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 px-6 py-3 z-50">
+<div class="max-w-md mx-auto flex justify-between items-center">
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">home</span>
+<span class="text-[10px] font-medium">Home</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">query_stats</span>
+<span class="text-[10px] font-medium">Trends</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-primary active-nav" href="#">
+<span class="material-symbols-outlined">menu_book</span>
+<span class="text-[10px] font-bold">Education</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="text-[10px] font-medium">Profile</span>
+</a>
+</div>
+</nav>
+</body></html>
